@@ -1,1 +1,28 @@
+body {
+  margin: 0;
+}
 
+main {
+  max-width: 448px;
+  margin: 32px auto;
+  padding: 0 16px;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+input {
+  box-sizing: border-box;
+  width: 100%;
+}
