@@ -30,7 +30,7 @@ form.addEventListener("submit", async (event) => {
       mostrar(texto);
       return;
     }
-    mostrar("Sesión iniciada.");
+    location.href = "ejercicios.html";
   } catch (error) {
     mostrar(error.message);
   } finally {

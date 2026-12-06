@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ejercicios</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <main class="pagina-ejercicios">
+    <h1>Ejercicios</h1>
+    <div class="acciones">
+      <button type="button" id="crear-ejercicio">Crear Ejercicio</button>
+      <button type="button" id="cerrar-sesion">Cerrar sesión</button>
+    </div>
+    <p id="sin-ejercicios">No hay ejercicios.</p>
+    <ul id="lista-ejercicios" class="lista-ejercicios"></ul>
+  </main>
+
+  <dialog id="dialog-ejercicio" aria-labelledby="titulo-dialog">
+    <h2 id="titulo-dialog">Crear ejercicio</h2>
+    <form id="form-ejercicio">
+      <label class="campo-nombre">
+        <span class="fila-nombre">
+          <span>Nombre</span>
+          <span class="ayuda">Hasta 35 caracteres, solo letras, números y espacios.</span>
+        </span>
+        <input type="text" name="nombre" maxlength="35" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ]{1,35}" required>
+      </label>
+      <label>
+        <input type="checkbox" name="compartir">
+        Este ejercicio se puede compartir
+      </label>
+      <div id="seccion-video">
+        <label>
+          Video
+          <input type="file" name="video" accept=".mp4,video/mp4">
+        </label>
+        <p>Máximo 15 MB. Solo MP4.</p>
+        <video id="vista-previa" controls hidden></video>
+      </div>
+      <p data-mensaje hidden></p>
+      <div class="acciones">
+        <button type="submit">Guardar</button>
+        <button type="button" id="cancelar-ejercicio">Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/ejercicios.js"></script>
+</body>
+</html>

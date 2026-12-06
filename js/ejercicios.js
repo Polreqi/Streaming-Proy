@@ -1,0 +1,452 @@
+import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import { auth } from "./main.js";
+
+const API_URL = "";
+const TAMANO_MAXIMO_VIDEO = 15 * 1024 * 1024;
+const NOMBRE_VALIDO = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ]{1,35}$/;
+const ejerciciosCargados = [];
+
+const dialog = document.querySelector("#dialog-ejercicio");
+const form = document.querySelector("#form-ejercicio");
+const titulo = document.querySelector("#titulo-dialog");
+const lista = document.querySelector("#lista-ejercicios");
+const vacio = document.querySelector("#sin-ejercicios");
+const mensaje = form.querySelector("[data-mensaje]");
+const video = form.elements.video;
+const vistaPrevia = document.querySelector("#vista-previa");
+const seccionVideo = document.querySelector("#seccion-video");
+
+document.querySelector("#crear-ejercicio").addEventListener("click", () => {
+  abrirFormulario();
+});
+
+document.querySelector("#cancelar-ejercicio").addEventListener("click", () => {
+  cerrarFormulario();
+});
+
+document.querySelector("#cerrar-sesion").addEventListener("click", async () => {
+  const boton = document.querySelector("#cerrar-sesion");
+  boton.disabled = true;
+  try {
+    await signOut(auth);
+  } catch (error) {
+    boton.disabled = false;
+    vacio.hidden = false;
+    vacio.textContent = error.message || "No se pudo cerrar la sesión.";
+  }
+});
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  guardarEjercicio();
+});
+
+video.addEventListener("change", () => {
+  const archivo = video.files[0];
+  if (!archivo) {
+    limpiarVistaPrevia();
+    mostrar("");
+    return;
+  }
+  if (!esMp4(archivo)) {
+    video.value = "";
+    limpiarVistaPrevia();
+    mostrar("Solo se permiten archivos MP4.");
+    return;
+  }
+  if (archivo.size > TAMANO_MAXIMO_VIDEO) {
+    video.value = "";
+    limpiarVistaPrevia();
+    mostrar("El video debe pesar como máximo 15 MB.");
+    return;
+  }
+  mostrarVistaPrevia(archivo);
+  mostrar("");
+});
+
+onAuthStateChanged(auth, (usuario) => {
+  if (!usuario) {
+    location.href = "login.html";
+    return;
+  }
+  cargarEjercicios(usuario);
+});
+
+function abrirFormulario(ejercicio) {
+  form.reset();
+  limpiarVistaPrevia();
+  mostrar("");
+
+  if (ejercicio) {
+    form.dataset.modo = "editar";
+    form.dataset.id = ejercicio.id ?? "";
+    form.elements.nombre.value = ejercicio.nombre ?? "";
+    form.elements.compartir.checked = Number(ejercicio.compartir) === 1;
+    seccionVideo.hidden = true;
+    titulo.textContent = "Editar ejercicio";
+  } else {
+    form.dataset.modo = "crear";
+    delete form.dataset.id;
+    seccionVideo.hidden = false;
+    titulo.textContent = "Crear ejercicio";
+  }
+
+  dialog.showModal();
+}
+
+function cerrarFormulario() {
+  dialog.close();
+  form.reset();
+  limpiarVistaPrevia();
+  mostrar("");
+}
+
+function esMp4(archivo) {
+  const extension = archivo.name.toLowerCase().endsWith(".mp4");
+  return extension && (archivo.type === "" || archivo.type === "video/mp4");
+}
+
+function mostrarVistaPrevia(archivo) {
+  limpiarVistaPrevia();
+  const url = URL.createObjectURL(archivo);
+  vistaPrevia.dataset.url = url;
+  vistaPrevia.src = url;
+  vistaPrevia.hidden = false;
+}
+
+function limpiarVistaPrevia() {
+  if (vistaPrevia.dataset.url) {
+    URL.revokeObjectURL(vistaPrevia.dataset.url);
+    delete vistaPrevia.dataset.url;
+  }
+  vistaPrevia.removeAttribute("src");
+  vistaPrevia.hidden = true;
+}
+
+function mostrarEjercicios(ejercicios) {
+  lista.replaceChildren();
+  vacio.textContent = "No hay ejercicios.";
+  vacio.hidden = ejercicios.length > 0;
+
+  for (const ejercicio of ejercicios) {
+    lista.append(crearElemento(ejercicio));
+  }
+}
+
+function crearElemento(ejercicio) {
+  const item = document.createElement("li");
+  item.className = "ejercicio";
+
+  const nombre = document.createElement("h2");
+  nombre.textContent = ejercicio.nombre ?? "";
+
+  const acciones = document.createElement("div");
+  acciones.className = "acciones";
+
+  const editar = document.createElement("button");
+  editar.type = "button";
+  editar.textContent = "Editar";
+  editar.addEventListener("click", () => abrirFormulario(ejercicio));
+
+  const eliminar = document.createElement("button");
+  eliminar.type = "button";
+  eliminar.textContent = "Eliminar";
+  eliminar.addEventListener("click", () => eliminarEjercicio(ejercicio, eliminar));
+
+  acciones.append(editar, eliminar);
+  item.append(nombre);
+
+  const reproductor = crearReproductor(ejercicio);
+  if (reproductor) {
+    item.append(reproductor);
+  }
+  item.append(acciones);
+
+  return item;
+}
+
+function crearReproductor(ejercicio) {
+  if (!ejercicio.videoId) {
+    return null;
+  }
+
+  const reproductor = document.createElement("iframe");
+  reproductor.src = `https://iframe.videodelivery.net/${ejercicio.videoId}`;
+  reproductor.title = ejercicio.nombre || "Video del ejercicio";
+  reproductor.allow = "accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture";
+  reproductor.allowFullscreen = true;
+  return reproductor;
+}
+
+function mostrar(texto) {
+  mensaje.hidden = !texto;
+  mensaje.textContent = texto;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// Buscar ejercicios
+async function cargarEjercicios(usuario) {
+  try {
+    const ejercicios = await obtenerEjercicios(usuario);
+    ejerciciosCargados.splice(0, ejerciciosCargados.length, ...ejercicios);
+    mostrarEjercicios(ejerciciosCargados);
+  } catch (error) {
+    vacio.hidden = false;
+    vacio.textContent = error.message || "No se pudieron obtener los ejercicios.";
+  }
+}
+
+async function obtenerEjercicios(usuario) {
+  if (!usuario) {
+    return [];
+  }
+
+  const jwt = await usuario.getIdToken();
+  const respuesta = await fetch(`${API_URL}/ejercicios`, {
+    headers: {
+      Authorization: `Bearer ${jwt}`,
+    },
+  });
+  if (!respuesta.ok) {
+    throw new Error("No se pudieron obtener los ejercicios.");
+  }
+
+  const datos = await respuesta.json();
+  return Array.isArray(datos) ? datos : [];
+}
+
+
+
+
+
+
+
+
+
+
+// Crear ejercicios
+async function guardarEjercicio() {
+  if (form.dataset.modo === "editar") {
+    await actualizarEjercicio();
+    return;
+  }
+
+  const nombre = form.elements.nombre.value.trim();
+  const archivo = video.files[0];
+  const compartir = form.elements.compartir.checked ? 1 : 0;
+
+  if (!NOMBRE_VALIDO.test(nombre)) {
+    mostrar("El nombre debe tener hasta 35 caracteres, solo letras, números y espacios.");
+    return;
+  }
+  if (!archivo) {
+    mostrar("Selecciona un video.");
+    return;
+  }
+  if (!esMp4(archivo)) {
+    mostrar("Solo se permiten archivos MP4.");
+    return;
+  }
+  if (archivo.size > TAMANO_MAXIMO_VIDEO) {
+    mostrar("El video debe pesar como máximo 15 MB.");
+    return;
+  }
+
+  const usuario = auth.currentUser;
+  if (!usuario) {
+    mostrar("Inicia sesión para crear un ejercicio.");
+    return;
+  }
+
+  const boton = form.querySelector("[type=submit]");
+  boton.disabled = true;
+  try {
+    const jwt = await usuario.getIdToken();
+    const respuesta = await fetch(`${API_URL}/ejercicios`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${jwt}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ nombre, compartir }),
+    });
+
+    if (respuesta.status !== 201) {
+      throw new Error("No se pudo crear el ejercicio.");
+    }
+
+    const datos = await respuesta.json();
+    const uploadURL = datos.uploadURL;
+    if (!datos.id || !uploadURL) {
+      throw new Error("La respuesta no incluyó el ejercicio o la URL de subida.");
+    }
+
+    await subirVideo(uploadURL, archivo);
+    ejerciciosCargados.push({
+      id: datos.id,
+      nombre: datos.nombre,
+      videoId: datos.videoId,
+      ownerId: datos.ownerId,
+      compartir: datos.compartir,
+    });
+    mostrarEjercicios(ejerciciosCargados);
+    cerrarFormulario();
+  } catch (error) {
+    mostrar(error.message || "No se pudo crear el ejercicio.");
+  } finally {
+    boton.disabled = false;
+  }
+}
+async function subirVideo(uploadURL, archivo) {
+  const cuerpo = new FormData();
+  cuerpo.append("file", archivo);
+  const respuesta = await fetch(uploadURL, {
+    method: "POST",
+    body: cuerpo,
+  });
+  if (!respuesta.ok) {
+    throw new Error("El ejercicio se creó, pero no se pudo subir el video.");
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// Actualizar ejercicios
+async function actualizarEjercicio() {
+  const nombre = form.elements.nombre.value.trim();
+  const compartir = form.elements.compartir.checked ? 1 : 0;
+  const id = form.dataset.id;
+
+  if (!NOMBRE_VALIDO.test(nombre)) {
+    mostrar("El nombre debe tener hasta 35 caracteres, solo letras, números y espacios.");
+    return;
+  }
+
+  const usuario = auth.currentUser;
+  if (!usuario) {
+    mostrar("Inicia sesión para editar un ejercicio.");
+    return;
+  }
+
+  const anterior = ejerciciosCargados.find((item) => item.id === id);
+  const boton = form.querySelector("[type=submit]");
+  boton.disabled = true;
+  try {
+    const jwt = await usuario.getIdToken();
+    const respuesta = await fetch(`${API_URL}/ejercicios/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${jwt}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ nombre, compartir }),
+    });
+    if (respuesta.status !== 200) {
+      throw new Error("No se pudo actualizar el ejercicio.");
+    }
+
+    const datos = await respuesta.json();
+    const actualizado = {
+      id: datos.id ?? id,
+      nombre: datos.nombre,
+      videoId: datos.videoId ?? anterior?.videoId,
+      ownerId: datos.ownerId ?? anterior?.ownerId,
+      compartir: datos.compartir,
+    };
+    const indice = ejerciciosCargados.findIndex((item) => item.id === id);
+    if (indice !== -1) {
+      ejerciciosCargados[indice] = actualizado;
+    }
+    mostrarEjercicios(ejerciciosCargados);
+    cerrarFormulario();
+  } catch (error) {
+    mostrar(error.message || "No se pudo actualizar el ejercicio.");
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// Eliminar ejercicios
+async function eliminarEjercicio(ejercicio, boton) {
+  const usuario = auth.currentUser;
+  if (!usuario) {
+    vacio.hidden = false;
+    vacio.textContent = "Inicia sesión para eliminar un ejercicio.";
+    return;
+  }
+
+  boton.disabled = true;
+  try {
+    const jwt = await usuario.getIdToken();
+    const respuesta = await fetch(`${API_URL}/ejercicios/${encodeURIComponent(ejercicio.id)}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${jwt}`,
+      },
+    });
+    if (respuesta.status !== 204) {
+      throw new Error("No se pudo eliminar el ejercicio.");
+    }
+
+    const indice = ejerciciosCargados.findIndex((item) => item.id === ejercicio.id);
+    if (indice !== -1) {
+      ejerciciosCargados.splice(indice, 1);
+    }
+    mostrarEjercicios(ejerciciosCargados);
+  } catch (error) {
+    boton.disabled = false;
+    vacio.hidden = false;
+    vacio.textContent = error.message || "No se pudo eliminar el ejercicio.";
+  }
+}

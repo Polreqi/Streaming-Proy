@@ -26,3 +26,84 @@ input {
   box-sizing: border-box;
   width: 100%;
 }
+
+label:has(input[type="checkbox"]) {
+  flex-direction: row;
+  align-items: flex-start;
+  width: 100%;
+  gap: 8px;
+}
+
+.fila-nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+}
+
+.ayuda {
+  margin-left: auto;
+  font-size: 12px;
+  opacity: 0.6;
+  text-align: right;
+}
+
+#seccion-video {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+}
+
+#seccion-video[hidden] {
+  display: none;
+}
+
+#vista-previa {
+  width: 100%;
+}
+
+input[type="checkbox"] {
+  width: auto;
+}
+
+.pagina-ejercicios {
+  max-width: 960px;
+}
+
+.lista-ejercicios {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ejercicio {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ejercicio iframe {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+dialog {
+  box-sizing: border-box;
+  width: 420px;
+  max-width: calc(100% - 32px);
+  padding: 16px;
+}
