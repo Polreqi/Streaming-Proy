@@ -1,7 +1,7 @@
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import { auth } from "./main.js";
 
-const API_URL = "";
+const API_URL = "http://localhost:8080";
 const TAMANO_MAXIMO_VIDEO = 15 * 1024 * 1024;
 const NOMBRE_VALIDO = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ]{1,35}$/;
 const ejerciciosCargados = [];
@@ -22,6 +22,27 @@ document.querySelector("#crear-ejercicio").addEventListener("click", () => {
 
 document.querySelector("#cancelar-ejercicio").addEventListener("click", () => {
   cerrarFormulario();
+});
+
+
+
+
+
+
+const dialogCuenta = document.querySelector("#dialog-cuenta");
+const mensajeCuenta = dialogCuenta.querySelector("[data-mensaje-cuenta]");
+
+document.querySelector("#eliminar-cuenta").addEventListener("click", () => {
+  mostrarCuenta("");
+  dialogCuenta.showModal();
+});
+
+document.querySelector("#cancelar-eliminar-cuenta").addEventListener("click", () => {
+  dialogCuenta.close();
+});
+
+document.querySelector("#confirmar-eliminar-cuenta").addEventListener("click", () => {
+  eliminarCuenta();
 });
 
 document.querySelector("#cerrar-sesion").addEventListener("click", async () => {
@@ -416,6 +437,59 @@ async function actualizarEjercicio() {
 
 
 
+
+async function eliminarCuenta() {
+  const usuario = auth.currentUser;
+  const boton = document.querySelector("#confirmar-eliminar-cuenta");
+  if (!usuario) {
+    mostrarCuenta("Inicia sesión para eliminar la cuenta.");
+    return;
+  }
+
+  // Desactiva botón luego de pulsarlo
+  boton.disabled = true;
+
+  try {
+    const jwt = await usuario.getIdToken();
+    // Request para eliminar la cuenta
+    const respuesta = await fetch(`${API_URL}/cuenta`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${jwt}`,
+      },
+    });
+
+    if (respuesta.status === 204) {
+      try {
+        await signOut(auth);
+      } catch {
+        location.href = "login.html";
+      }
+      return;
+    }
+
+    if (respuesta.status === 500) {
+      mostrarCuenta("No se pudo cerrar el acceso. Los ejercicios ya se eliminaron. Puedes reintentar.");
+      return;
+    }
+
+    if (respuesta.status === 502) {
+      mostrarCuenta("No se pudo borrar un video. La cuenta y los ejercicios siguen intactos.");
+      return;
+    }
+
+    mostrarCuenta("No se pudo eliminar la cuenta. Tu acceso no se modificó.");
+  } catch (error) {
+    mostrarCuenta(error.message || "No se pudo eliminar la cuenta.");
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+function mostrarCuenta(texto) {
+  mensajeCuenta.hidden = !texto;
+  mensajeCuenta.textContent = texto;
+}
 
 // Eliminar ejercicios
 async function eliminarEjercicio(ejercicio, boton) {

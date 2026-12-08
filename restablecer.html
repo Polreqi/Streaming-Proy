@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Restablecer contraseña</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <main>
+    <h1>Restablecer contraseña</h1>
+    <p>Escribe el correo de tu cuenta. Te enviaremos un enlace para elegir una contraseña nueva.</p>
+    <form id="form-restablecer" method="post">
+      <label>
+        Correo
+        <input type="email" name="email" autocomplete="email" required>
+      </label>
+      <button type="submit">Enviar enlace</button>
+    </form>
+    <p data-mensaje hidden></p>
+    <p><a href="login.html">Volver a iniciar sesión</a></p>
+  </main>
+  <script type="module" src="js/restablecer.js"></script>
+</body>
+</html>

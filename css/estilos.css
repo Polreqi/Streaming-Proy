@@ -95,6 +95,17 @@ input[type="checkbox"] {
   border: 0;
 }
 
+.barra-ejercicios {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+#eliminar-cuenta {
+  margin-left: auto;
+}
+
 .acciones {
   display: flex;
   flex-wrap: wrap;

@@ -9,9 +9,12 @@
 <body>
   <main class="pagina-ejercicios">
     <h1>Ejercicios</h1>
-    <div class="acciones">
-      <button type="button" id="crear-ejercicio">Crear Ejercicio</button>
-      <button type="button" id="cerrar-sesion">Cerrar sesión</button>
+    <div class="barra-ejercicios">
+      <div class="acciones">
+        <button type="button" id="crear-ejercicio">Crear Ejercicio</button>
+        <button type="button" id="cerrar-sesion">Cerrar sesión</button>
+      </div>
+      <button type="button" id="eliminar-cuenta">Eliminar cuenta</button>
     </div>
     <p id="sin-ejercicios">No hay ejercicios.</p>
     <ul id="lista-ejercicios" class="lista-ejercicios"></ul>
@@ -45,6 +48,16 @@
         <button type="button" id="cancelar-ejercicio">Cancelar</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="dialog-cuenta" aria-labelledby="titulo-cuenta">
+    <h2 id="titulo-cuenta">Eliminar cuenta</h2>
+    <p>Se eliminarán tus ejercicios y el acceso de esta cuenta. Esta acción no se puede deshacer.</p>
+    <p data-mensaje-cuenta hidden></p>
+    <div class="acciones">
+      <button type="button" id="confirmar-eliminar-cuenta">Eliminar cuenta</button>
+      <button type="button" id="cancelar-eliminar-cuenta">Cancelar</button>
+    </div>
   </dialog>
 
   <script type="module" src="js/ejercicios.js"></script>
