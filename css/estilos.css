@@ -89,10 +89,15 @@ input[type="checkbox"] {
   min-width: 0;
 }
 
-.ejercicio iframe {
+.ejercicio iframe,
+#video-compartido {
   width: 100%;
   aspect-ratio: 16 / 9;
   border: 0;
+}
+
+#video-compartido[hidden] {
+  display: none;
 }
 
 .barra-ejercicios {

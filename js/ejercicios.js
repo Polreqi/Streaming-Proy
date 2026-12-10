@@ -85,12 +85,44 @@ video.addEventListener("change", () => {
   mostrar("");
 });
 
+const dialogEnlace = document.querySelector("#dialog-enlace");
+const enlaceCompartido = document.querySelector("#enlace-compartido");
+const dialogCompartido = document.querySelector("#dialog-compartido");
+const tituloCompartido = document.querySelector("#titulo-compartido");
+const videoCompartido = document.querySelector("#video-compartido");
+const mensajeCompartido = dialogCompartido.querySelector("[data-mensaje-compartido]");
+const botonClonar = document.querySelector("#clonar-ejercicio");
+
+document.querySelector("#cerrar-enlace").addEventListener("click", () => {
+  dialogEnlace.close();
+});
+
+document.querySelector("#cerrar-compartido").addEventListener("click", () => {
+  dialogCompartido.close();
+});
+
+dialogCompartido.addEventListener("close", () => {
+  limpiarCompartido();
+});
+
+botonClonar.addEventListener("click", () => {
+  clonarEjercicioCompartido();
+});
+
 onAuthStateChanged(auth, (usuario) => {
   if (!usuario) {
-    location.href = "login.html";
+    const id = idEnlaceCompartido();
+    location.href = id
+      ? `login.html?compartido=${encodeURIComponent(id)}`
+      : "login.html";
     return;
   }
   cargarEjercicios(usuario);
+  const id = idEnlaceCompartido();
+  if (id) {
+    olvidarEnlaceCompartido();
+    abrirEjercicioCompartido(id);
+  }
 });
 
 function abrirFormulario(ejercicio) {
@@ -175,6 +207,13 @@ function crearElemento(ejercicio) {
   eliminar.addEventListener("click", () => eliminarEjercicio(ejercicio, eliminar));
 
   acciones.append(editar, eliminar);
+  if (Number(ejercicio.compartir) === 1 && ejercicio.id) {
+    const compartir = document.createElement("button");
+    compartir.type = "button";
+    compartir.textContent = "Compartir";
+    compartir.addEventListener("click", () => mostrarEnlace(ejercicio));
+    acciones.append(compartir);
+  }
   item.append(nombre);
 
   const reproductor = crearReproductor(ejercicio);
@@ -522,5 +561,136 @@ async function eliminarEjercicio(ejercicio, boton) {
     boton.disabled = false;
     vacio.hidden = false;
     vacio.textContent = error.message || "No se pudo eliminar el ejercicio.";
+  }
+}
+
+function idEnlaceCompartido() {
+  return new URLSearchParams(location.search).get("compartido")?.trim() || "";
+}
+
+function olvidarEnlaceCompartido() {
+  const url = new URL(location.href);
+  if (!url.searchParams.has("compartido")) {
+    return;
+  }
+  url.searchParams.delete("compartido");
+  history.replaceState(null, "", url.pathname + url.search + url.hash);
+}
+
+function mostrarEnlace(ejercicio) {
+  const url = new URL("ejercicios.html", location.href);
+  url.search = "";
+  url.searchParams.set("compartido", ejercicio.id);
+  enlaceCompartido.value = url.href;
+  dialogEnlace.showModal();
+  enlaceCompartido.focus();
+  enlaceCompartido.select();
+}
+
+function limpiarCompartido() {
+  tituloCompartido.textContent = "Ejercicio compartido";
+  videoCompartido.hidden = true;
+  videoCompartido.removeAttribute("src");
+  botonClonar.hidden = true;
+  mostrarMensajeCompartido("");
+}
+
+function mostrarMensajeCompartido(texto) {
+  mensajeCompartido.hidden = !texto;
+  mensajeCompartido.textContent = texto;
+}
+
+function mensajeEstadoCompartido(status, accion) {
+  if (status === 401) {
+    return "No autorizado.";
+  }
+  if (status === 404) {
+    return "Ejercicio no encontrado.";
+  }
+  if (accion === "clonar") {
+    return "No se pudo clonar el ejercicio.";
+  }
+  return "No se pudo leer el ejercicio.";
+}
+
+async function abrirEjercicioCompartido(id) {
+  limpiarCompartido();
+  dialogCompartido.dataset.id = id;
+  dialogCompartido.showModal();
+
+  const usuario = auth.currentUser;
+  if (!usuario) {
+    mostrarMensajeCompartido("No autorizado.");
+    return;
+  }
+
+  try {
+    const jwt = await usuario.getIdToken();
+    const respuesta = await fetch(`${API_URL}/ejercicios/compartidos/${encodeURIComponent(id)}`, {
+      headers: {
+        Authorization: `Bearer ${jwt}`,
+      },
+    });
+    if (!dialogCompartido.open) {
+      return;
+    }
+    if (respuesta.status !== 200) {
+      mostrarMensajeCompartido(mensajeEstadoCompartido(respuesta.status, "leer"));
+      return;
+    }
+
+    const datos = await respuesta.json();
+    tituloCompartido.textContent = datos.nombre || "Ejercicio compartido";
+    if (datos.videoId) {
+      videoCompartido.src = `https://iframe.videodelivery.net/${datos.videoId}`;
+      videoCompartido.title = datos.nombre || "Video del ejercicio";
+      videoCompartido.hidden = false;
+    }
+    botonClonar.hidden = false;
+  } catch (error) {
+    mostrarMensajeCompartido(error.message || "No se pudo leer el ejercicio.");
+  }
+}
+
+async function clonarEjercicioCompartido() {
+  const id = dialogCompartido.dataset.id;
+  const usuario = auth.currentUser;
+  if (!usuario) {
+    mostrarMensajeCompartido("No autorizado.");
+    return;
+  }
+
+  botonClonar.disabled = true;
+  try {
+    const jwt = await usuario.getIdToken();
+    const respuesta = await fetch(`${API_URL}/ejercicios/compartidos/${encodeURIComponent(id)}/clonar`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${jwt}`,
+      },
+    });
+    if (respuesta.status !== 201) {
+      if (dialogCompartido.open) {
+        mostrarMensajeCompartido(mensajeEstadoCompartido(respuesta.status, "clonar"));
+      }
+      return;
+    }
+
+    const datos = await respuesta.json();
+    ejerciciosCargados.push({
+      id: datos.id,
+      nombre: datos.nombre,
+      videoId: datos.videoId,
+      ownerId: datos.ownerId,
+      compartir: datos.compartir,
+    });
+    mostrarEjercicios(ejerciciosCargados);
+    if (dialogCompartido.open) {
+      dialogCompartido.close();
+    }
+  } catch (error) {
+    mostrarMensajeCompartido(error.message || "No se pudo clonar el ejercicio.");
+  } finally {
+    botonClonar.disabled = false;
   }
 }

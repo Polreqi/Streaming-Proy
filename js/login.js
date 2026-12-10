@@ -30,7 +30,10 @@ form.addEventListener("submit", async (event) => {
       mostrar(texto);
       return;
     }
-    location.href = "ejercicios.html";
+    const compartido = new URLSearchParams(location.search).get("compartido");
+    location.href = compartido
+      ? `ejercicios.html?compartido=${encodeURIComponent(compartido)}`
+      : "ejercicios.html";
   } catch (error) {
     mostrar(error.message);
   } finally {

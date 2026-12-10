@@ -50,6 +50,24 @@
     </form>
   </dialog>
 
+  <dialog id="dialog-enlace" aria-labelledby="titulo-enlace">
+    <h2 id="titulo-enlace">Compartir ejercicio</h2>
+    <input id="enlace-compartido" type="text" readonly>
+    <div class="acciones">
+      <button type="button" id="cerrar-enlace">Cerrar</button>
+    </div>
+  </dialog>
+
+  <dialog id="dialog-compartido" aria-labelledby="titulo-compartido">
+    <h2 id="titulo-compartido">Ejercicio compartido</h2>
+    <iframe id="video-compartido" hidden allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+    <p data-mensaje-compartido hidden></p>
+    <div class="acciones">
+      <button type="button" id="clonar-ejercicio" hidden>Clonar</button>
+      <button type="button" id="cerrar-compartido">Cerrar</button>
+    </div>
+  </dialog>
+
   <dialog id="dialog-cuenta" aria-labelledby="titulo-cuenta">
     <h2 id="titulo-cuenta">Eliminar cuenta</h2>
     <p>Se eliminarán tus ejercicios y el acceso de esta cuenta. Esta acción no se puede deshacer.</p>
