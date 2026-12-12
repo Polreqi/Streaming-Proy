@@ -27,10 +27,10 @@ input {
   width: 100%;
 }
 
-label:has(input[type="checkbox"]) {
+.casilla {
   flex-direction: row;
   align-items: flex-start;
-  width: 100%;
+  width: auto;
   gap: 8px;
 }
 
@@ -107,8 +107,21 @@ input[type="checkbox"] {
   gap: 8px;
 }
 
-#eliminar-cuenta {
+.barra-ejercicios > .acciones {
   margin-left: auto;
+}
+
+.demo-paralelo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.demo-paralelo p {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 .acciones {

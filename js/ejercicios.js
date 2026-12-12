@@ -45,6 +45,13 @@ document.querySelector("#confirmar-eliminar-cuenta").addEventListener("click", (
   eliminarCuenta();
 });
 
+const mensajeParalelo = document.querySelector("[data-mensaje-paralelo]");
+const usarGoRoutines = document.querySelector("#usar-goroutines");
+
+document.querySelector("#probar-goroutines").addEventListener("click", () => {
+  probarGoRoutines();
+});
+
 document.querySelector("#cerrar-sesion").addEventListener("click", async () => {
   const boton = document.querySelector("#cerrar-sesion");
   boton.disabled = true;
@@ -564,6 +571,27 @@ async function eliminarEjercicio(ejercicio, boton) {
   }
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function idEnlaceCompartido() {
   return new URLSearchParams(location.search).get("compartido")?.trim() || "";
 }
@@ -613,6 +641,21 @@ function mensajeEstadoCompartido(status, accion) {
   return "No se pudo leer el ejercicio.";
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 async function abrirEjercicioCompartido(id) {
   limpiarCompartido();
   dialogCompartido.dataset.id = id;
@@ -651,6 +694,7 @@ async function abrirEjercicioCompartido(id) {
     mostrarMensajeCompartido(error.message || "No se pudo leer el ejercicio.");
   }
 }
+
 
 async function clonarEjercicioCompartido() {
   const id = dialogCompartido.dataset.id;
@@ -692,5 +736,71 @@ async function clonarEjercicioCompartido() {
     mostrarMensajeCompartido(error.message || "No se pudo clonar el ejercicio.");
   } finally {
     botonClonar.disabled = false;
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function mostrarParalelo(texto) {
+  mensajeParalelo.hidden = !texto;
+  mensajeParalelo.textContent = texto;
+}
+
+async function probarGoRoutines() {
+  const usuario = auth.currentUser;
+  const boton = document.querySelector("#probar-goroutines");
+  if (!usuario) {
+    mostrarParalelo("No autorizado.");
+    return;
+  }
+
+  boton.disabled = true;
+  try {
+    const jwt = await usuario.getIdToken();
+    const respuesta = await fetch(`${API_URL}/demo/paralelo`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${jwt}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ paralelo: usarGoRoutines.checked }),
+    });
+
+    if (respuesta.status === 400) {
+      mostrarParalelo("Cuerpo inválido.");
+      return;
+    }
+    if (respuesta.status === 401) {
+      mostrarParalelo("No autorizado.");
+      return;
+    }
+    if (respuesta.status !== 200) {
+      mostrarParalelo("No se pudo probar.");
+      return;
+    }
+
+    const datos = await respuesta.json();
+    const resultados = Array.isArray(datos.resultados) ? datos.resultados.join(", ") : "";
+    mostrarParalelo(`paralelo: ${datos.paralelo}. duracionMs: ${datos.duracionMs}. resultados: ${resultados}`);
+  } catch (error) {
+    mostrarParalelo(error.message || "No se pudo probar.");
+  } finally {
+    boton.disabled = false;
   }
 }

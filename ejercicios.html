@@ -10,11 +10,19 @@
   <main class="pagina-ejercicios">
     <h1>Ejercicios</h1>
     <div class="barra-ejercicios">
+      <button type="button" id="crear-ejercicio">Crear Ejercicio</button>
       <div class="acciones">
-        <button type="button" id="crear-ejercicio">Crear Ejercicio</button>
         <button type="button" id="cerrar-sesion">Cerrar sesión</button>
+        <button type="button" id="eliminar-cuenta">Eliminar cuenta</button>
       </div>
-      <button type="button" id="eliminar-cuenta">Eliminar cuenta</button>
+    </div>
+    <div class="demo-paralelo">
+      <button type="button" id="probar-goroutines">Probar</button>
+      <label class="casilla">
+        <input type="checkbox" id="usar-goroutines">
+        Activar GoRoutines
+      </label>
+      <p data-mensaje-paralelo hidden></p>
     </div>
     <p id="sin-ejercicios">No hay ejercicios.</p>
     <ul id="lista-ejercicios" class="lista-ejercicios"></ul>
@@ -30,7 +38,7 @@
         </span>
         <input type="text" name="nombre" maxlength="35" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ]{1,35}" required>
       </label>
-      <label>
+      <label class="casilla">
         <input type="checkbox" name="compartir">
         Este ejercicio se puede compartir
       </label>
