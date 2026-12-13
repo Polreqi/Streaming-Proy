@@ -779,7 +779,7 @@ async function probarGoRoutines() {
         Authorization: `Bearer ${jwt}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ paralelo: usarGoRoutines.checked }),
+      body: JSON.stringify({ paralelo: usarGoRoutines.checked })
     });
 
     if (respuesta.status === 400) {
@@ -797,7 +797,7 @@ async function probarGoRoutines() {
 
     const datos = await respuesta.json();
     const resultados = Array.isArray(datos.resultados) ? datos.resultados.join(", ") : "";
-    mostrarParalelo(`paralelo: ${datos.paralelo}. duracionMs: ${datos.duracionMs}. resultados: ${resultados}`);
+    mostrarParalelo(`concurrencia: ${datos.concurrencia}. duracionMs: ${datos.duracionMs}. resultados: ${resultados}`);
   } catch (error) {
     mostrarParalelo(error.message || "No se pudo probar.");
   } finally {
